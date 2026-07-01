@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Kickbacks Autonomous</title>
+<style>
+:root{
+  --bg:#07070f;--c1:rgba(255,255,255,.04);--c2:rgba(255,255,255,.07);--c3:rgba(255,255,255,.11);
+  --border:rgba(255,255,255,.08);--text:#e8e8f2;--muted:#52526a;
+  --accent:#7c6af7;--a2:#a78bfa;--a3:#c4b5fd;
+  --green:#34d399;--red:#f87171;--yellow:#fbbf24;--cyan:#67e8f9;--orange:#fb923c;
+  --r:12px;--font:'Inter',system-ui,sans-serif
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;display:flex;justify-content:center;padding:20px;
+  background-image:radial-gradient(ellipse 70% 50% at 15% 5%,rgba(124,106,247,.14) 0%,transparent 55%),
+    radial-gradient(ellipse 50% 35% at 85% 85%,rgba(52,211,153,.07) 0%,transparent 55%)}
+.wrap{width:100%;max-width:640px}
+.card{background:rgba(10,10,20,.97);backdrop-filter:blur(28px);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.025),0 32px 80px rgba(0,0,0,.7)}
+
+/* Header */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;letter-spacing:-.2px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 2.2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.5px;background:rgba(124,106,247,.15);border:1px solid rgba(124,106,247,.3);color:var(--a2)}
+.livebadge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:6px;letter-spacing:.3px}
+.livebadge.live{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.25);color:var(--green)}
+.livebadge.off{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);color:var(--red)}
+
+/* Conn */
+.conn{display:flex;align-items:center;gap:8px;padding:8px 14px;margin:12px 16px 0;border-radius:9px;font-size:12px;font-weight:500;border:1px solid}
+.conn.ok{background:rgba(52,211,153,.07);border-color:rgba(52,211,153,.2);color:var(--green)}
+.conn.warn{background:rgba(251,191,36,.07);border-color:rgba(251,191,36,.22);color:var(--yellow)}
+.conn.err{background:rgba(248,113,113,.07);border-color:rgba(248,113,113,.2);color:var(--red)}
+
+/* Queue strip */
+.queue-strip{display:none;align-items:center;gap:10px;padding:5px 14px;margin:4px 16px 0;border-radius:7px;font-size:11px;font-weight:600;background:rgba(124,106,247,.06);border:1px solid rgba(124,106,247,.15);color:var(--a2)}
+.qs-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:3px}
+.qs-dot.active{background:var(--green);box-shadow:0 0 6px var(--green)}
+.qs-dot.wait{background:var(--yellow)}
+.qs-sep{color:var(--border)}
+.qs-rate{color:var(--muted);font-size:10px}
+
+/* Live feed */
+.feed-section{padding:0 20px 12px;border-bottom:1px solid var(--border)}
+.feed-list{display:flex;flex-direction:column;gap:2px;max-height:200px;overflow-y:auto}
+.feed-list::-webkit-scrollbar{width:3px}
+.feed-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:2px}
+.feed-entry{display:flex;align-items:center;gap:6px;font-size:11px;font-family:monospace;padding:2px 0;line-height:1.4;animation:feedin .25s ease}
+@keyframes feedin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.feed-ts{color:var(--muted);flex-shrink:0;font-variant-numeric:tabular-nums;min-width:62px}
+.feed-icon{font-size:12px;flex-shrink:0}
+.feed-badge{font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;letter-spacing:.3px;flex-shrink:0;text-transform:uppercase}
+.feed-badge.credited{background:rgba(52,211,153,.15);color:var(--green);border:1px solid rgba(52,211,153,.3)}
+.feed-badge.impression{background:rgba(124,106,247,.15);color:var(--a2);border:1px solid rgba(124,106,247,.3)}
+.feed-badge.click{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.25)}
+.feed-slot{color:var(--muted);font-size:10px;flex-shrink:0}
+.feed-val{font-weight:700;margin-left:auto;flex-shrink:0;font-variant-numeric:tabular-nums}
+.feed-val.credited{color:var(--green)}
+.feed-val.impression{color:var(--a2)}
+.feed-val.click{color:var(--red)}
+.feed-empty{font-size:11px;color:var(--muted);font-style:italic;padding:4px 0}
+
+/* Hero */
+.hero{padding:18px 20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:stretch;gap:10px}
+.hero-main{flex:1;background:rgba(124,106,247,.07);border:1px solid rgba(124,106,247,.18);border-radius:14px;padding:14px 16px}
+.hero-label{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--a2);margin-bottom:4px}
+.hero-amount{font-size:36px;font-weight:800;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;color:#fff;line-height:1;transition:color .25s}
+.hero-amount.ticking{color:var(--green)}
+.hero-breakdown{display:flex;gap:10px;margin-top:7px;flex-wrap:wrap}
+.hb-item{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:3px}
+.hb-val{font-weight:700;font-variant-numeric:tabular-nums}
+.hb-val.base{color:var(--a2)}.hb-val.sess{color:var(--green)}
+.hero-set{background:none;border:none;color:var(--muted);font-size:10px;cursor:pointer;padding:0 2px;text-decoration:underline dotted;font-family:var(--font);margin-top:6px;display:block}
+.hero-set:hover{color:var(--text)}
+.hero-set-row{display:none;align-items:center;gap:6px;margin-top:7px}
+.hero-set-row.open{display:flex}
+.hsi{background:var(--c2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;font-weight:700;padding:5px 9px;width:90px;font-family:var(--font);font-variant-numeric:tabular-nums}
+.hsi:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+.hsave{background:rgba(52,211,153,.15);border:1px solid rgba(52,211,153,.3);border-radius:6px;color:var(--green);font-size:12px;font-weight:700;padding:5px 10px;cursor:pointer;font-family:var(--font)}
+.hero-sub{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.4}
+.hero-right{display:flex;flex-direction:column;gap:8px;min-width:130px}
+.hstat{background:var(--c1);border:1px solid var(--border);border-radius:11px;padding:10px 13px;flex:1}
+.hsl{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.hsv{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.hsv.rate{color:var(--cyan)}.hsv.green{color:var(--green)}
+.hss{font-size:10px;color:var(--muted);margin-top:1px}
+
+/* Mode + Impression sections */
+.mode-section{padding:14px 20px 12px;border-bottom:1px solid var(--border)}
+.sec-hdr{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.modes{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.mode{border-radius:10px;border:1px solid var(--border);padding:10px 5px 8px;cursor:pointer;transition:.15s;background:var(--c1);text-align:center;user-select:none;position:relative}
+.mode:hover{border-color:rgba(255,255,255,.18);background:var(--c2);transform:translateY(-1px)}
+.mode.sel{border-color:var(--accent);background:rgba(124,106,247,.12);box-shadow:0 0 0 1px rgba(124,106,247,.2)}
+.mode-icon{font-size:18px;margin-bottom:2px;display:block}
+.mode-name{font-size:10px;font-weight:800;margin-bottom:1px}
+.mode-rate{font-size:9px;color:var(--muted)}
+.mode.sel .mode-rate{color:var(--a2)}
+.mode-ds{font-size:8px;color:var(--muted);margin-top:3px}
+.mode-run-badge{position:absolute;top:4px;right:4px;background:var(--green);color:#000;font-size:8px;font-weight:900;padding:1px 4px;border-radius:3px;line-height:1.4}
+
+/* Impression rate */
+.imp-section{padding:0 20px 14px;border-bottom:1px solid var(--border)}
+.imp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.imp-card{border-radius:10px;border:1px solid var(--border);padding:10px 5px 8px;cursor:pointer;transition:.15s;background:var(--c1);text-align:center;user-select:none}
+.imp-card:hover{border-color:rgba(255,255,255,.18);background:var(--c2);transform:translateY(-1px)}
+.imp-card.sel{border-color:var(--orange);background:rgba(251,146,60,.1);box-shadow:0 0 0 1px rgba(251,146,60,.2)}
+.imp-icon{font-size:18px;margin-bottom:2px;display:block}
+.imp-name{font-size:10px;font-weight:800;margin-bottom:1px}
+.imp-desc{font-size:8px;color:var(--muted)}
+.imp-val{font-size:8px;color:var(--muted);margin-top:2px}
+/* Custom slider panel */
+.imp-custom-panel{margin-top:8px;display:none}
+.imp-slider-card{background:var(--c1);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.imp-slider-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.imp-slider-lbl{font-size:13px;color:var(--orange);font-weight:800;flex-shrink:0;width:32px;text-align:right;font-variant-numeric:tabular-nums}
+.imp-slider{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;background:var(--c3);outline:none;cursor:pointer}
+.imp-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 2px rgba(251,146,60,.3);cursor:pointer;transition:.1s}
+.imp-slider::-webkit-slider-thumb:hover{box-shadow:0 0 0 4px rgba(251,146,60,.25)}
+.imp-slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--orange);border:none;cursor:pointer}
+.imp-info-row{display:flex;align-items:center;gap:0;flex-wrap:wrap;font-size:11px;padding-top:8px;border-top:1px solid var(--border);margin-top:2px}
+.imp-info-base{font-weight:800;color:var(--text)}
+.imp-info-sep{color:var(--border);margin:0 7px}
+.imp-info-range{color:var(--orange);font-weight:700;font-variant-numeric:tabular-nums}
+.imp-info-rand{color:var(--muted);font-size:10px;margin-left:auto}
+
+/* Session control */
+.sess-ctrl{margin-top:11px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sess-adj{display:flex;align-items:center;background:var(--c1);border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.sadj-btn{background:none;border:none;color:var(--text);font-size:17px;font-weight:700;width:32px;height:32px;cursor:pointer;transition:.12s;font-family:var(--font);line-height:1}
+.sadj-btn:hover{background:var(--c2)}.sadj-btn:active{background:var(--c3)}
+.sadj-num{font-size:15px;font-weight:800;padding:0 10px;min-width:34px;text-align:center;font-variant-numeric:tabular-nums;line-height:32px}
+.sess-lbl{font-size:12px;color:var(--muted)}
+.proj-pill{margin-left:auto;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.2);border-radius:9px;padding:7px 13px;text-align:right}
+.proj-lbl{font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
+.proj-val{font-size:18px;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+
+/* Rate cap */
+.rate-section{padding:0 20px 12px;border-bottom:1px solid var(--border)}
+.rate-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.rate-input-wrap{display:flex;align-items:center;background:var(--c1);border:1px solid var(--border);border-radius:9px;overflow:hidden;transition:.15s}
+.rate-input-wrap:focus-within{border-color:var(--accent)}
+.rate-input{background:none;border:none;color:var(--text);font-size:14px;font-weight:700;width:72px;padding:7px 10px;font-family:var(--font);font-variant-numeric:tabular-nums;text-align:center}
+.rate-input:focus{outline:none}
+.rate-unit{font-size:11px;color:var(--muted);padding-right:10px;white-space:nowrap}
+.rate-apply{background:rgba(124,106,247,.15);border:1px solid rgba(124,106,247,.3);border-radius:8px;color:var(--a2);font-size:12px;font-weight:700;padding:7px 14px;cursor:pointer;font-family:var(--font);transition:.15s}
+.rate-apply:hover{background:rgba(124,106,247,.25)}
+.rate-status{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rate-status.active{color:var(--orange)}
+.rate-unlimited{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.2);border-radius:8px;color:var(--green);font-size:12px;font-weight:700;padding:7px 12px;cursor:pointer;font-family:var(--font);transition:.15s}
+.rate-unlimited:hover{background:rgba(52,211,153,.15)}
+
+/* Running lanes panel */
+.lanes-panel{padding:0 20px 12px;border-bottom:1px solid var(--border)}
+.lane-list{display:flex;flex-direction:column;gap:4px}
+.lane-entry{display:flex;align-items:center;gap:8px;background:var(--c1);border:1px solid var(--border);border-radius:9px;padding:7px 11px;font-size:12px}
+.lane-entry.working{border-color:rgba(52,211,153,.2);background:rgba(52,211,153,.04)}
+.lane-entry.break{border-color:rgba(251,191,36,.2);background:rgba(251,191,36,.04)}
+.lane-icon{font-size:14px;flex-shrink:0}
+.lane-info{flex:1;min-width:0}
+.lane-name{font-weight:800;font-size:11px}
+.lane-meta{font-size:10px;color:var(--muted)}
+.lane-rate-val{font-size:11px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;flex-shrink:0}
+.lane-state-badge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;flex-shrink:0}
+.lane-state-badge.working{background:rgba(52,211,153,.12);color:var(--green)}
+.lane-state-badge.break{background:rgba(251,191,36,.12);color:var(--yellow)}
+.lane-stop{background:none;border:1px solid rgba(248,113,113,.3);color:var(--red);font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;cursor:pointer;font-family:var(--font);transition:.15s;flex-shrink:0}
+.lane-stop:hover{background:rgba(248,113,113,.1)}
+.no-lanes{font-size:12px;color:var(--muted);font-style:italic;padding:2px 0}
+
+/* Event strip */
+.evstrip{display:flex;gap:5px;flex-wrap:wrap;padding:10px 20px;border-top:1px solid var(--border);align-items:center}
+.ev{font-size:10px;font-weight:700;letter-spacing:.4px;padding:3px 8px;border-radius:6px;opacity:.2;transition:opacity .2s;text-transform:uppercase}
+.ev.on{opacity:1;animation:evpop .4s ease}
+@keyframes evpop{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+.ev-r{background:rgba(124,106,247,.15);color:var(--a2);border:1px solid rgba(124,106,247,.3)}
+.ev-v{background:rgba(52,211,153,.1);color:var(--green);border:1px solid rgba(52,211,153,.2)}
+.ev-t{background:rgba(103,232,249,.1);color:var(--cyan);border:1px solid rgba(103,232,249,.2)}
+.ev-m{background:rgba(52,211,153,.2);color:var(--green);border:1px solid rgba(52,211,153,.45);font-weight:900}
+.ev-c{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.3)}
+.ev-lrate{margin-left:auto;font-size:11px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:12px 20px;border-bottom:1px solid var(--border)}
+.stat{background:var(--c1);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.slb{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.sval{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.sval.g{color:var(--green)}.ssub{font-size:9px;color:var(--muted);margin-top:2px}
+
+/* Sessions */
+.sess-panel{padding:0 20px 12px;border-bottom:1px solid var(--border)}
+.sp-hdr{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);padding-top:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.sp-pages{display:flex;align-items:center;gap:6px}
+.pbtn{background:var(--c1);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:11px;padding:3px 8px;cursor:pointer;transition:.12s;font-family:var(--font)}
+.pbtn:hover:not(:disabled){background:var(--c2)}.pbtn:disabled{opacity:.3;cursor:not-allowed}
+.pinfo{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:50px;text-align:center}
+.slist{display:flex;flex-direction:column;gap:5px}
+.scard{background:var(--c1);border:1px solid var(--border);border-radius:10px;padding:8px 12px}
+.scard-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.scard-left{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.scard-slot{font-size:11px;font-weight:800;color:var(--a2);flex-shrink:0}
+.scard-mode{font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.3px;flex-shrink:0}
+.scard-mode.burst{background:rgba(251,191,36,.12);color:var(--yellow);border:1px solid rgba(251,191,36,.3)}
+.scard-mode.fast{background:rgba(124,106,247,.12);color:var(--a2);border:1px solid rgba(124,106,247,.3)}
+.scard-mode.standard{background:rgba(52,211,153,.1);color:var(--green);border:1px solid rgba(52,211,153,.25)}
+.scard-mode.low{background:rgba(103,232,249,.1);color:var(--cyan);border:1px solid rgba(103,232,249,.25)}
+.scard-mode.eco{background:rgba(148,163,184,.1);color:#94a3b8;border:1px solid rgba(148,163,184,.25)}
+.scard-id{font-size:10px;color:var(--muted);font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scard-meta{display:flex;gap:8px;align-items:center;font-size:11px;flex-shrink:0}
+.scard-cred{color:var(--green);font-weight:700}
+.scard-time{color:var(--muted)}
+.scard-x{background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;padding:2px 4px;line-height:1;transition:color .15s;font-family:var(--font);border-radius:4px}
+.scard-x:hover{color:var(--red);background:rgba(248,113,113,.1)}
+.spbar{height:2px;background:rgba(255,255,255,.06);border-radius:2px;margin-top:6px}
+.spbar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--a2));border-radius:2px;transition:width .8s linear}
+.empty-s{font-size:12px;color:var(--muted);font-style:italic;padding:4px 0}
+
+/* Controls */
+.ctrls{display:flex;gap:7px;padding:12px 20px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.btn{padding:9px 16px;border-radius:9px;border:1px solid var(--border);background:var(--c2);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;transition:.15s;font-family:var(--font);white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--c3);border-color:rgba(255,255,255,.18)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn.go{background:rgba(124,106,247,.18);border-color:rgba(124,106,247,.4);color:var(--a3);flex:1;font-size:14px}
+.btn.go:hover:not(:disabled){background:rgba(124,106,247,.28)}
+.btn.add{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.3);color:var(--green)}
+.btn.add:hover:not(:disabled){background:rgba(52,211,153,.18)}
+.btn.sm{padding:7px 13px;font-size:12px}
+
+/* Log */
+.logsec{padding:12px 20px 16px}
+.logtitle{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.loglist{display:flex;flex-direction:column;gap:2px;max-height:130px;overflow-y:auto}
+.loglist::-webkit-scrollbar{width:3px}
+.loglist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+.logentry{display:flex;gap:8px;font-size:11px;line-height:1.5;font-family:monospace}
+.lt{color:var(--muted);flex-shrink:0;font-variant-numeric:tabular-nums}
+.lm{word-break:break-all}.lm.hi{color:var(--green)}.lm.warn{color:var(--yellow)}.lm.err{color:var(--red)}
+
+/* Footer */
+.foot{padding:10px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.foot-note{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card">
+
+<!-- Header -->
+<div class="hdr">
+  <div class="logo"><div class="dot"></div>Kickbacks</div>
+  <div class="hdr-right">
+    <span class="badge" id="running-badge">AUTONOMOUS</span>
+    <div class="livebadge off" id="live-badge">OFFLINE</div>
+  </div>
+</div>
+
+<!-- Connection -->
+<div class="conn err" id="conn"><span>✕</span><span>Connecting...</span></div>
+<div class="queue-strip" id="queue-strip">
+  <span><span class="qs-dot active"></span><span id="qs-active">0</span> active</span>
+  <span><span class="qs-dot wait"></span><span id="qs-waiting">0</span> queued</span>
+  <span class="qs-sep">·</span>
+  <span id="qs-tpm" class="qs-rate">— ticks/min</span>
+  <span class="qs-sep">·</span>
+  <span id="qs-total" class="qs-rate">0 total</span>
+</div>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-main">
+    <div class="hero-label">Kickbacks Balance · <span id="kb-live-label" style="font-weight:400;color:var(--muted)">loading...</span></div>
+    <div class="hero-amount" id="hero-amount">$0.0000</div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:5px">
+      <div id="kb-live-row" style="font-size:10px;color:var(--muted)">Fetching live balance...</div>
+      <button onclick="refreshBalance()" style="background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;padding:0 2px;font-family:var(--font)" title="Refresh balance">⟳</button>
+    </div>
+    <div class="hero-sub" id="hero-sub">Select a mode and press Launch</div>
+  </div>
+  <div class="hero-right">
+    <div class="hstat"><div class="hsl">Live Rate</div><div class="hsv rate" id="live-rate">—</div><div class="hss">per hour</div></div>
+    <div class="hstat"><div class="hsl">Projected</div><div class="hsv green" id="proj-daily">—</div><div class="hss">per day</div></div>
+  </div>
+</div>
+
+<!-- Mode + Launch -->
+<div class="mode-section">
+  <div class="sec-hdr">Mode <span id="total-sessions-badge" style="display:none;font-size:9px;padding:2px 8px;border-radius:4px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.25);color:var(--green)"></span></div>
+  <div class="modes" id="modes"></div>
+  <div class="sess-ctrl">
+    <span class="sess-lbl">Sessions</span>
+    <div class="sess-adj">
+      <button class="sadj-btn" onclick="adjSessions(-1)">−</button>
+      <span class="sadj-num" id="sess-disp">16</span>
+      <button class="sadj-btn" onclick="adjSessions(1)">+</button>
+    </div>
+    <div class="proj-pill">
+      <div class="proj-lbl">This launch</div>
+      <div class="proj-val" id="proj-rate">$8.00/hr</div>
+    </div>
+  </div>
+</div>
+
+<!-- Impression Rate -->
+<div class="imp-section">
+  <div class="sec-hdr" style="padding-top:12px;margin-bottom:8px">
+    Impression Rate
+    <span id="imp-summary-badge" style="font-size:9px;padding:2px 8px;border-radius:4px;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.3);color:var(--orange);font-weight:700;margin-left:4px">every 5–8 cr</span>
+  </div>
+  <div class="imp-slider-card">
+    <div class="imp-presets">
+      <button class="imp-pre" data-base="1"  onclick="setImpPreset(1)">1 cr</button>
+      <button class="imp-pre" data-base="5"  onclick="setImpPreset(5)">5 cr</button>
+      <button class="imp-pre" data-base="10" onclick="setImpPreset(10)">10 cr</button>
+      <button class="imp-pre" data-base="20" onclick="setImpPreset(20)">20 cr</button>
+      <button class="imp-pre sel" data-base="35" onclick="setImpPreset(35)">std (35)</button>
+      <button class="imp-pre" data-base="0"  onclick="setImpCombined()">combined</button>
+    </div>
+    <div class="imp-slider-row">
+      <span class="imp-slider-lbl">1</span>
+      <input type="range" class="imp-slider" id="imp-slider" min="1" max="60" value="35" oninput="onImpSlider(this.value)">
+      <span class="imp-slider-lbl">60</span>
+    </div>
+    <div class="imp-slider-tick-row">
+      <span class="imp-tick">1</span>
+      <span class="imp-tick">10</span>
+      <span class="imp-tick">20</span>
+      <span class="imp-tick">30</span>
+      <span class="imp-tick">40</span>
+      <span class="imp-tick">50</span>
+      <span class="imp-tick">60</span>
+    </div>
+    <div class="imp-info-row">
+      <span class="imp-info-base">Every <span id="imp-base-disp">35</span> credits</span>
+      <span class="imp-info-sep">·</span>
+      <span class="imp-info-range">range <span id="imp-range-disp">26–44</span></span>
+      <span class="imp-info-rand" id="imp-rand-disp">±25% built-in randomness</span>
+    </div>
+  </div>
+</div>
+
+<!-- Rate Cap -->
+<div class="rate-section">
+  <div class="sec-hdr" style="padding-top:12px;margin-bottom:6px">Rate Cap <span id="rate-cap-badge" style="display:none;font-size:9px;padding:2px 8px;border-radius:4px;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.3);color:var(--orange)"></span></div>
+  <div class="rate-row">
+    <div class="rate-input-wrap">
+      <input class="rate-input" id="rate-input" type="number" min="0" step="1" placeholder="∞" title="Max credits per minute (0 or empty = unlimited)">
+      <span class="rate-unit">cr/min</span>
+    </div>
+    <button class="rate-apply" onclick="applyRateCap()">Apply</button>
+    <button class="rate-unlimited" id="btn-unlimited" onclick="clearRateCap()" style="display:none">✕ Remove Cap</button>
+    <span class="rate-status" id="rate-status">Unlimited — no throttle</span>
+  </div>
+</div>
+
+<!-- Running Lanes -->
+<div class="lanes-panel">
+  <div class="sec-hdr" style="padding-top:12px;margin-bottom:8px">Running Lanes <span id="lane-count-badge" style="display:none;font-size:9px;padding:2px 8px;border-radius:4px;background:rgba(124,106,247,.15);border:1px solid rgba(124,106,247,.3);color:var(--a2)"></span></div>
+  <div class="lane-list" id="lane-list"><div class="no-lanes">No lanes running — press Launch to start</div></div>
+</div>
+
+<!-- Event strip -->
+<div class="evstrip">
+  <div class="ev ev-r" id="ev-r">rendered</div>
+  <div class="ev ev-v" id="ev-v">viewable</div>
+  <div class="ev ev-t" id="ev-t">tick</div>
+  <div class="ev ev-m" id="ev-m">credited</div>
+  <div class="ev ev-c" id="ev-c">click</div>
+  <div class="ev-lrate" id="ev-lrate"></div>
+</div>
+
+<!-- Live Billing Feed -->
+<div class="feed-section">
+  <div class="sec-hdr" style="padding-top:12px;margin-bottom:6px">
+    Live Billing Feed
+    <span id="feed-tpm" style="font-size:9px;font-weight:600;color:var(--muted);margin-left:4px"></span>
+  </div>
+  <div class="feed-list" id="feed-list"><div class="feed-empty">Waiting for billing events...</div></div>
+</div>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat"><div class="slb">Impressions</div><div class="sval" id="s-imp">0</div><div class="ssub">total</div></div>
+  <div class="stat"><div class="slb">Credited</div><div class="sval g" id="s-cred">0</div><div class="ssub">events</div></div>
+  <div class="stat"><div class="slb">Clicks</div><div class="sval" id="s-clicks">0</div><div class="ssub">ad opens</div></div>
+  <div class="stat"><div class="slb">Visible</div><div class="sval" id="s-vis">0s</div><div class="ssub">uptime</div></div>
+</div>
+
+<!-- Sessions -->
+<div class="sess-panel">
+  <div class="sp-hdr">
+    <span>Active Sessions <span id="sess-count-lbl" style="color:var(--a2)"></span></span>
+    <div class="sp-pages">
+      <button class="pbtn" id="btn-prev" onclick="changePage(-1)" disabled>‹</button>
+      <span class="pinfo" id="page-info">—</span>
+      <button class="pbtn" id="btn-next" onclick="changePage(1)" disabled>›</button>
+    </div>
+  </div>
+  <div class="slist" id="slist"><div class="empty-s">No active sessions</div></div>
+</div>
+
+<!-- Controls -->
+<div class="ctrls">
+  <button class="btn go" id="btn-launch" onclick="launchLane()">▶ Launch Fast</button>
+  <button class="btn add sm" id="btn-add" onclick="addSlot()" disabled title="Add 1 extra session of selected mode">＋ Slot</button>
+  <button class="btn sm" id="btn-stop" onclick="manualStop()" disabled>Stop All</button>
+  <button class="btn sm" onclick="resetAll()" style="color:var(--muted)">Reset</button>
+</div>
+
+<!-- Log -->
+<div class="logsec">
+  <div class="logtitle">Activity Log</div>
+  <div class="loglist" id="loglist">
+    <div class="logentry"><span class="lt">--:--</span><span class="lm" style="color:var(--muted);font-style:italic">Waiting for events...</span></div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="foot">
+  <div class="foot-note" id="foot-note">Kickbacks Autonomous</div>
+</div>
+
+</div></div>
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let selectedMode      = 'fast'
+let sessionCount      = 16
+let connected         = false
+let serverModes       = {}
+let lanes             = {}
+let activeSessions    = []
+let sessionsPage      = 0
+const PAGE_SIZE       = 10
+const seenEvs         = new Set()
+const evTimers        = {}
+const creditedBucket  = []
+const RATE_WINDOW     = 120_000
+
+// ── Live billing feed ─────────────────────────────────────────────────────────
+const feedEntries = []
+const MAX_FEED    = 25
+
+function addFeedEntry(ev) {
+  feedEntries.unshift({ ts: ev.ts || Date.now(), type: ev.type, slot: ev.slot, via: ev.via })
+  if (feedEntries.length > MAX_FEED) feedEntries.length = MAX_FEED
+  renderFeed()
+}
+
+function renderFeed() {
+  const el = g('feed-list')
+  if (!feedEntries.length) { el.innerHTML = '<div class="feed-empty">Waiting for billing events...</div>'; return }
+  el.innerHTML = feedEntries.map((e, i) => {
+    const t = new Date(e.ts).toLocaleTimeString([], { hour12: false })
+    const isCredited  = e.type === 'credited'
+    const isImpression = e.type === 'impression'
+    const isViewable  = e.type === 'viewable'
+    const isClick     = e.type === 'click'
+    const icon  = isCredited ? '⚡' : isImpression ? '📺' : isViewable ? '👁' : isClick ? '👆' : '●'
+    const label = isCredited ? 'tick' : isImpression ? 'rendered' : isViewable ? 'viewed' : isClick ? 'click' : e.type
+    const cls   = isCredited ? 'credited' : isImpression ? 'impression' : isViewable ? 'impression' : isClick ? 'click' : ''
+    const val   = isCredited ? '+$0.001' : isImpression ? '+$0.050' : isViewable ? '+viewable' : isClick ? '+click' : ''
+    const slot  = e.slot != null ? `S${e.slot + 1}` : ''
+    const fresh = i === 0 ? ' style="opacity:1"' : ''
+    return `<div class="feed-entry"${fresh}>
+      <span class="feed-ts">${esc(t)}</span>
+      <span class="feed-icon">${icon}</span>
+      <span class="feed-badge ${cls}">${esc(label)}</span>
+      ${slot ? `<span class="feed-slot">${esc(slot)}</span>` : ''}
+      <span class="feed-val ${cls}">${esc(val)}</span>
+    </div>`
+  }).join('')
+}
+
+// ── Queue display ─────────────────────────────────────────────────────────────
+let _lastQueueTicks = 0
+let _queueTpmTs    = Date.now()
+let _queueTpm      = 0
+
+function updateQueueDisplay(qs) {
+  if (!qs) return
+  const strip = g('queue-strip')
+  strip.style.display = 'flex'
+  g('qs-active').textContent  = qs.active
+  g('qs-waiting').textContent = qs.waiting
+  g('qs-total').textContent   = qs.ticks + ' total'
+
+  // Calculate ticks/min from the rolling delta
+  const now      = Date.now()
+  const elapsed  = (now - _queueTpmTs) / 60000
+  const delta    = qs.ticks - _lastQueueTicks
+  if (elapsed >= 0.033 && delta >= 0) {  // update every ~2s
+    _queueTpm      = delta > 0 ? Math.round(delta / elapsed) : _queueTpm
+    _lastQueueTicks = qs.ticks
+    _queueTpmTs    = now
+  }
+  const tpmEl = g('qs-tpm')
+  if (_queueTpm > 0) { tpmEl.textContent = _queueTpm + ' ticks/min'; tpmEl.style.color = 'var(--green)' }
+  else { tpmEl.textContent = '— ticks/min'; tpmEl.style.color = 'var(--muted)' }
+
+  const feedTpm = g('feed-tpm')
+  if (feedTpm && _queueTpm > 0) feedTpm.textContent = '· ' + _queueTpm + '/min · $' + (_queueTpm * 0.001 * 60).toFixed(3) + '/hr'
+}
+
+// ── Balance tracking (actual kickbacks API values) ────────────────────────────
+const balanceSamples  = []   // [{ts, val}] — last 3 minutes of API readings
+let kbBalance         = 0    // last confirmed API value
+let kbBalanceTs       = 0    // when we last got a confirmed value
+let kbDisplayed       = 0    // currently displayed (smooth)
+
+function recordBalanceSample(val) {
+  const now = Date.now()
+  // Only record if value changed or >5s since last sample
+  const last = balanceSamples[balanceSamples.length - 1]
+  if (!last || val !== last.val || now - last.ts > 5000) {
+    balanceSamples.push({ ts: now, val })
+  }
+  // Keep last 3 minutes
+  const cutoff = now - 180_000
+  while (balanceSamples.length > 1 && balanceSamples[0].ts < cutoff) balanceSamples.shift()
+}
+
+function calcBalanceRate() {
+  if (balanceSamples.length < 2) return 0
+  const newest = balanceSamples[balanceSamples.length - 1]
+  // Need at least 8s window for meaningful rate
+  const cutoff = newest.ts - 8000
+  const old = balanceSamples.find(s => s.ts <= cutoff)
+  if (!old) return 0
+  const deltaVal = newest.val - old.val
+  const deltaSec = (newest.ts - old.ts) / 1000
+  if (deltaVal <= 0 || deltaSec < 5) return 0
+  return (deltaVal / deltaSec) * 3600 // $/hr
+}
+
+// ── Mode metadata ─────────────────────────────────────────────────────────────
+const MODES_META = {
+  hyper:    { icon:'⚡⚡', name:'Hyper',  defSess:3,  interval:6100,   work:5800   },
+  turbo:    { icon:'🚀', name:'Turbo',    defSess:32, interval:6200,   work:5800   },
+  burst:    { icon:'⚡', name:'Burst',    defSess:16, interval:6500,   work:5800   },
+  fast:     { icon:'🔄', name:'Fast',     defSess:16, interval:30000,  work:25000  },
+  standard: { icon:'💰', name:'Standard', defSess:8,  interval:60000,  work:55000  },
+  low:      { icon:'🌙', name:'Low',      defSess:4,  interval:120000, work:115000 },
+  eco:      { icon:'🍃', name:'Eco',      defSess:2,  interval:300000, work:295000 },
+}
+
+
+function getMeta(k) {
+  const m   = MODES_META[k] || {}
+  const srv = serverModes[k] || {}
+  return {
+    icon:     m.icon || '●',
+    name:     srv.label || m.name || k,
+    defSess:  srv.defaultSessions || m.defSess || 1,
+    interval: srv.chatIntervalMs  || m.interval || 30000,
+    work:     srv.workingTimeMs   || m.work     || 25000,
+  }
+}
+
+function projRate(modeKey, sessions) {
+  const m = getMeta(modeKey)
+  return (3_600_000 / m.interval) * (m.work / 5000) * sessions * 0.001
+}
+
+// ── Render modes ──────────────────────────────────────────────────────────────
+function renderModes() {
+  // Count running instances per mode
+  const runCount = {}
+  Object.values(lanes).forEach(l => { if (l.running) runCount[l.mode] = (runCount[l.mode]||0) + 1 })
+
+  const totalSess = activeSessions.length
+  const tsb = g('total-sessions-badge')
+  if (totalSess > 0) { tsb.style.display=''; tsb.textContent = totalSess + ' active' }
+  else tsb.style.display = 'none'
+
+  g('modes').innerHTML = Object.keys(MODES_META).map(k => {
+    const m    = getMeta(k)
+    const rate = projRate(k, m.defSess)
+    const cnt  = runCount[k] || 0
+    return `<div class="mode${k===selectedMode?' sel':''}" onclick="selectMode('${k}')">
+      ${cnt > 0 ? `<div class="mode-run-badge">${cnt}×</div>` : ''}
+      <span class="mode-icon">${m.icon}</span>
+      <div class="mode-name">${m.name}</div>
+      <div class="mode-rate">$${rate.toFixed(2)}/hr</div>
+      <div class="mode-ds">${m.defSess} sessions</div>
+    </div>`
+  }).join('')
+}
+
+// ── Impression rate slider ────────────────────────────────────────────────────
+let impBase = 35
+let _impDebounce = null
+
+// Variance scales with base: tighter at high values, wider at low
+function calcImpRange(base) {
+  const v   = Math.max(0.18, Math.min(0.40, 0.9 / Math.sqrt(base)))
+  const min = Math.max(1, Math.round(base * (1 - v)))
+  const max = Math.max(min + 1, Math.round(base * (1 + v)))
+  const pct = Math.round(v * 100)
+  return { min, max, pct }
+}
+
+function updateImpDisplay(base) {
+  const { min, max, pct } = calcImpRange(base)
+  g('imp-base-disp').textContent  = base
+  g('imp-range-disp').textContent = min + '–' + max
+  g('imp-rand-disp').textContent  = '±' + pct + '% built-in randomness'
+  const badge = g('imp-summary-badge')
+  if (badge) badge.textContent = 'every ' + min + '–' + max + ' cr'
+  // Update preset highlight
+  document.querySelectorAll('.imp-pre').forEach(b => {
+    b.classList.toggle('sel', parseInt(b.dataset.base) === base)
+  })
+}
+
+function onImpSlider(val) {
+  impBase = parseInt(val)
+  updateImpDisplay(impBase)
+  clearTimeout(_impDebounce)
+  _impDebounce = setTimeout(() => applyImpCustom(impBase), 280)
+}
+
+function setImpPreset(base) {
+  impBase = base
+  g('imp-slider').value = Math.min(60, base)
+  updateImpDisplay(base)
+  applyImpCustom(base)
+}
+
+function setImpCombined() {
+  // Mark combined button selected, deselect others
+  document.querySelectorAll('.imp-pre').forEach(b => b.classList.toggle('sel', b.dataset.base === '0'))
+  const badge = g('imp-summary-badge')
+  if (badge) badge.textContent = 'combined 100cr'
+  post('/api/impression/set', { mode: 'combined' })
+    .then(() => addLog('Impression → combined (1 per 100 total credits)', true))
+    .catch(() => {})
+}
+
+function applyImpCustom(base) {
+  const { min, max } = calcImpRange(base)
+  post('/api/impression/set', { mode: 'custom', min, max })
+    .then(() => addLog('Impression → every ' + min + '–' + max + ' cr', true))
+    .catch(() => {})
+}
+
+updateImpDisplay(impBase)
+
+function renderLanes() {
+  const entries = Object.values(lanes).filter(l => l.running)
+  const badge = g('lane-count-badge')
+  if (entries.length > 0) { badge.style.display=''; badge.textContent = entries.length + ' lane'+(entries.length>1?'s':'') }
+  else badge.style.display = 'none'
+
+  const el = g('lane-list')
+  if (entries.length === 0) { el.innerHTML = '<div class="no-lanes">No lanes running — press Launch to start</div>'; return }
+
+  const combined = entries.reduce((s,l) => s + projRate(l.mode, l.parallelSessions), 0)
+  el.innerHTML = entries.map(lane => {
+    const m = getMeta(lane.mode)
+    const rate = projRate(lane.mode, lane.parallelSessions)
+    const stateLabel = lane.state === 'working' ? 'working' : lane.state === 'long_break' ? 'long break' : 'short break'
+    const countdown = lane.stateUntil ? ' · ' + fmtSec(Math.max(0,Math.round((lane.stateUntil-Date.now())/1000))) : ''
+    return `<div class="lane-entry ${lane.state === 'working' ? 'working' : 'break'}">
+      <span class="lane-icon">${m.icon}</span>
+      <div class="lane-info">
+        <div class="lane-name">${m.name}</div>
+        <div class="lane-meta">${lane.parallelSessions} sessions · ${esc(lane.laneId)}</div>
+      </div>
+      <span class="lane-state-badge ${lane.state==='working'?'working':'break'}">${stateLabel}${countdown}</span>
+      <span class="lane-rate-val">$${rate.toFixed(2)}/hr</span>
+      <button class="lane-stop" onclick="stopLane('${esc(lane.laneId)}')">⏹</button>
+    </div>`
+  }).join('') + (entries.length > 1 ? `<div style="font-size:11px;color:var(--muted);padding:4px 2px;text-align:right">Combined: <span style="color:var(--green);font-weight:700">$${combined.toFixed(2)}/hr</span></div>` : '')
+}
+
+function selectMode(k) {
+  selectedMode = k
+  sessionCount = getMeta(k).defSess
+  g('sess-disp').textContent = sessionCount
+  renderModes()
+  updateProjected()
+  updateLaunchBtn()
+}
+
+function adjSessions(d) {
+  sessionCount = Math.max(1, Math.min(64, sessionCount + d))
+  g('sess-disp').textContent = sessionCount
+  updateProjected()
+}
+
+function updateProjected() {
+  g('proj-rate').textContent = '$' + projRate(selectedMode, sessionCount).toFixed(2) + '/hr'
+}
+
+renderModes()
+updateProjected()
+
+// ── Launch / Stop ─────────────────────────────────────────────────────────────
+async function launchLane() {
+  const btn = g('btn-launch')
+  btn.disabled = true
+  try {
+    const r = await post('/api/lane/start', { mode: selectedMode, parallelSessions: sessionCount })
+    if (r.ok) {
+      addLog('Launched ' + getMeta(selectedMode).name + ' · ' + sessionCount + ' sessions [' + r.laneId + ']', true)
+    } else {
+      addLog('Launch failed: ' + (r.reason || 'error'), false, false, true)
+    }
+  } catch(err) {
+    addLog('Error: ' + err.message, false, false, true)
+  }
+  btn.disabled = false
+}
+
+async function stopLane(laneId) {
+  try {
+    await post('/api/lane/stop', { laneId })
+    addLog('Stopped lane ' + laneId)
+  } catch(e) { addLog('Stop failed: '+e.message, false,false,true) }
+}
+
+async function addSlot() {
+  const btn = g('btn-add')
+  btn.disabled = true
+  try {
+    const r = await post('/api/session/add', { mode: selectedMode, count: 1 })
+    if (r.ok) addLog('Added 1 '+getMeta(selectedMode).name+' slot', true)
+    else addLog('Add slot failed: '+(r.reason||'error'), false,false,true)
+  } catch(e) { addLog('Error: '+e.message, false,false,true) }
+  btn.disabled = !connected
+}
+
+async function killSession(id) {
+  try {
+    const r = await post('/api/session/stop', { id })
+    if (r.ok) addLog('Stopped session '+id.slice(0,8))
+    else addLog('Stop failed: '+(r.reason||'?'), false,false,true)
+  } catch(e) { addLog('Error: '+e.message, false,false,true) }
+}
+
+async function manualStop() {
+  try { await fetch('/api/stop'); addLog('All sessions stopped') }
+  catch(e) { addLog('Stop failed: '+e.message, false,false,true) }
+}
+
+async function resetAll() {
+  try {
+    await fetch('/api/reset')
+    lanes = {}; sessionsPage = 0; creditedBucket.length = 0; balanceSamples.length = 0
+    renderModes(); renderLanes()
+    g('live-rate').textContent = '—'
+    g('proj-daily').textContent = '—'
+    g('ev-lrate').textContent = ''
+    g('loglist').innerHTML = ''
+    updateStats({ impressions:0, credited:0, clicks:0, visibleMs:0 })
+    renderSessions([])
+    addLog('Reset')
+  } catch(e) { addLog('Reset failed: '+e.message, false,false,true) }
+}
+
+function updateLaunchBtn() {
+  g('btn-launch').textContent = '▶ Launch ' + getMeta(selectedMode).name
+}
+
+// ── Poll ──────────────────────────────────────────────────────────────────────
+async function poll() {
+  try {
+    const s = await fetch('/api/status', { signal: AbortSignal.timeout(4000) }).then(r=>r.json())
+    if (s.modes) { serverModes = s.modes }
+    updateConn(s)
+    updateStats(s.totals||{})
+    activeSessions = s.active||[]
+    renderSessions(activeSessions)
+    processEvents(s.recentEvents||[])
+    if (s.lanes) { lanes = s.lanes; renderModes(); renderLanes() }
+    // Sync slider if server has different custom range (after server restart etc.)
+    if (s.impressionMode === 'custom' && s.customImpMin && s.customImpMin !== calcImpRange(impBase).min) {
+      impBase = s.customImpMin
+      g('imp-slider').value = Math.min(60, impBase)
+      updateImpDisplay(impBase)
+    }
+    if (typeof s.maxCreditsPerMin === 'number' && s.maxCreditsPerMin !== currentRateCap) {
+      updateRateCapUI(s.maxCreditsPerMin)
+    }
+    updateHeroSub()
+    updateFooter()
+
+    if (s.liveBalance)  updateLiveBalance(s.liveBalance)
+    if (s.queueStats)  updateQueueDisplay(s.queueStats)
+
+    const cutoff = Date.now() - RATE_WINDOW
+    while (creditedBucket.length && creditedBucket[0].ts < cutoff) creditedBucket.shift()
+    if (creditedBucket.length >= 2) {
+      const windowSec = (Date.now() - creditedBucket[creditedBucket.length-1].ts) / 1000
+      if (windowSec > 5) {
+        const liveRate = (creditedBucket.length / windowSec) * 3600 * 0.001
+        g('live-rate').textContent = '$' + liveRate.toFixed(2)
+        g('ev-lrate').textContent = '$' + liveRate.toFixed(2) + '/hr live'
+      }
+    } else { g('ev-lrate').textContent = '' }
+  } catch {
+    setConn('err', 'Server offline — run: node server.cjs')
+  }
+}
+
+function updateHeroSub() {
+  const running = Object.values(lanes).filter(l=>l.running)
+  if (running.length === 0) { g('hero-sub').textContent = 'Select a mode and press Launch'; return }
+  const combined = running.reduce((s,l)=>s+projRate(l.mode, l.parallelSessions),0)
+  const names = [...new Set(running.map(l=>getMeta(l.mode).name))].join(', ')
+  g('hero-sub').textContent = running.length + ' lane'+(running.length>1?'s':'')+' · '+activeSessions.length+' sessions · $'+combined.toFixed(2)+'/hr combined'
+}
+
+// ── Connection ────────────────────────────────────────────────────────────────
+function updateConn(s) {
+  const badge = g('live-badge')
+  if (!s.loopback?.ok) {
+    connected = false
+    setConn('warn', s.loopback?.reason||'Loopback not ready — open VS Code with Claude Code')
+    badge.className='livebadge off'; badge.textContent='OFFLINE'
+    g('btn-stop').disabled=true; g('btn-add').disabled=true; return
+  }
+  connected = true
+  setConn('ok', `port ${s.loopback.port} · loopback live · ${s.signedIn?'✓ signed in':'⚠ not signed in'} · ${s.chromeReady?'chrome ✓':'chrome not found'}`)
+  badge.className='livebadge live'; badge.textContent='LIVE'
+  g('btn-stop').disabled=false; g('btn-add').disabled=false
+}
+
+function setConn(type, msg) {
+  const el=g('conn'), icons={ok:'●',warn:'⚠',err:'✕'}
+  el.className='conn '+type
+  el.innerHTML='<span>'+icons[type]+'</span><span>'+esc(msg)+'</span>'
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+function updateStats(t) {
+  g('s-imp').textContent    = (t.impressions||0).toLocaleString()
+  g('s-cred').textContent   = (t.credited||0).toLocaleString()
+  g('s-clicks').textContent = (t.clicks||0).toLocaleString()
+  const sec = Math.round((t.visibleMs||0)/1000)
+  g('s-vis').textContent = sec<60?sec+'s':sec<3600?Math.floor(sec/60)+'m':(sec/3600).toFixed(1)+'h'
+}
+
+// ── Sessions ──────────────────────────────────────────────────────────────────
+function renderSessions(list) {
+  const total=list.length, pages=Math.max(1,Math.ceil(total/PAGE_SIZE))
+  if (sessionsPage>=pages) sessionsPage=Math.max(0,pages-1)
+  g('sess-count-lbl').textContent=total?total+' active':''
+  g('page-info').textContent=total?(sessionsPage+1)+' / '+pages:'—'
+  g('btn-prev').disabled=sessionsPage===0
+  g('btn-next').disabled=sessionsPage>=pages-1||!total
+  const el=g('slist')
+  if (!total){el.innerHTML='<div class="empty-s">No active sessions</div>';return}
+  const slice=list.slice(sessionsPage*PAGE_SIZE,(sessionsPage+1)*PAGE_SIZE)
+  el.innerHTML=slice.map(s=>{
+    const span=s.elapsed+s.remaining, pct=span>0?Math.min(100,s.elapsed/span*100):0
+    const modeTag=s.mode?`<span class="scard-mode ${esc(s.mode)}">${esc(s.mode)}</span>`:''
+    return `<div class="scard">
+      <div class="scard-row">
+        <div class="scard-left">
+          <span class="scard-slot">S${s.slot+1}</span>
+          ${modeTag}
+          <span class="scard-id">${esc(s.id.slice(0,10))}</span>
+        </div>
+        <div class="scard-meta">
+          <span>${s.chatCount}c</span>
+          <span class="scard-cred">+${s.credited}</span>
+          <span class="scard-time">${s.remaining>0?fmtMs(s.remaining):'done'}</span>
+          <button class="scard-x" onclick="killSession('${esc(s.id)}')" title="Stop session">✕</button>
+        </div>
+      </div>
+      <div class="spbar"><div class="spbar-fill" style="width:${pct.toFixed(1)}%"></div></div>
+    </div>`
+  }).join('')
+}
+
+function changePage(d) {
+  const pages=Math.max(1,Math.ceil(activeSessions.length/PAGE_SIZE))
+  sessionsPage=Math.max(0,Math.min(pages-1,sessionsPage+d))
+  renderSessions(activeSessions)
+}
+
+// ── Events ────────────────────────────────────────────────────────────────────
+// Count flashes queued per pill so rapid bursts show a counter badge
+const flashQueue = {r:0,v:0,t:0,m:0,c:0}
+function processEvents(evs) {
+  let didImpression=false, didViewable=false, didTick=false, didCredit=false, didClick=false
+  for (const ev of evs) {
+    // Use index-based key so same event type on same slot at same ms still deduplicates
+    // but tick vs credited (two different events from same view_tick) never collide
+    const key=ev.ts+':'+ev.type+':'+(ev.slot??'')
+    if (seenEvs.has(key)) continue
+    seenEvs.add(key)
+    if (seenEvs.size>5000) seenEvs.clear()
+    switch (ev.type) {
+      case 'impression':
+        didImpression=true; didViewable=true
+        addFeedEntry(ev)
+        break
+      case 'viewable':   didViewable=true; addFeedEntry(ev); break
+      case 'tick':       didTick=true; break
+      case 'click':
+        didClick=true
+        addFeedEntry(ev)
+        break
+      case 'credited':
+        didCredit=true
+        creditedBucket.push({ts:ev.ts||Date.now()})
+        addFeedEntry(ev)
+        break
+      case 'auto_break': {
+        const mn=ev.mode?getMeta(ev.mode).name+' — ':''
+        addLog(mn+(ev.breakType==='long_break'?'Long':'Short')+' break — '+fmtMs(ev.durationMs),false,true)
+        break
+      }
+      case 'auto_resume': addLog((ev.mode?getMeta(ev.mode).name+' resumed':'Resumed'),true);break
+      case 'auto_start':  addLog('Launched '+getMeta(ev.mode||'').name+' ['+ev.laneId+']',true);break
+      case 'auto_stop':   addLog('Stopped '+(ev.laneId||'lane'));break
+      case 'session_add': addLog('Added '+ev.count+' '+getMeta(ev.mode||'').name+' slot'+(ev.count>1?'s':''),true);break
+      case 'chrome_crash':addLog('Chrome crashed ('+ev.crashCount+'/'+ev.total+') — restarting',false,true);break
+      case 'impression_mode_set': {
+        const label = ev.mode === 'custom' ? `every ${ev.min}–${ev.max} cr` : ev.mode
+        addLog('Impression → ' + label, true); break
+      }
+      case 'error': addLog('Error: '+(ev.reason||'?'),false,false,true);break
+    }
+  }
+  // Batch-flash at end of loop so rapid bursts all light up visibly
+  if (didImpression) flash('ev-r')
+  if (didViewable)   flash('ev-v')
+  if (didTick)       flash('ev-t')
+  if (didCredit)     flash('ev-m')
+  if (didClick)      flash('ev-c')
+}
+
+function flash(id) {
+  const el=document.getElementById(id); if(!el) return
+  el.classList.add('on')
+  clearTimeout(evTimers[id])
+  // 1.2s hold — long enough to see even when events come in waves every 2s
+  evTimers[id]=setTimeout(()=>el.classList.remove('on'), 1200)
+}
+
+// ── Log ───────────────────────────────────────────────────────────────────────
+function addLog(msg,good,warn,err) {
+  const c=g('loglist')
+  c.querySelector('[style*="font-style"]')?.remove()
+  const el=document.createElement('div');el.className='logentry'
+  const cls=good?'hi':err?'err':warn?'warn':''
+  el.innerHTML='<span class="lt">'+new Date().toLocaleTimeString()+'</span><span class="lm '+cls+'">'+esc(msg)+'</span>'
+  c.insertBefore(el,c.firstChild)
+  while(c.children.length>60) c.removeChild(c.lastChild)
+}
+
+// ── Live balance ──────────────────────────────────────────────────────────────
+function updateLiveBalance(b) {
+  if (!b) return
+  const row = g('kb-live-row')
+  if (b.error && !b.fetchedAt) {
+    row.textContent = '⚠ ' + b.error; row.style.color = 'var(--yellow)'; return
+  }
+  if (b.lifetime !== null && b.lifetime !== undefined) {
+    const val = parseFloat(b.lifetime) || 0
+    const firstRead = kbBalanceTs === 0
+    kbBalance   = val
+    kbBalanceTs = b.fetchedAt || Date.now()
+    if (firstRead) kbDisplayed = val   // snap on first load — never animate from zero
+    recordBalanceSample(val)
+
+    const age      = b.fetchedAt ? Math.round((Date.now() - b.fetchedAt) / 1000) : null
+    const todayStr = b.today != null ? 'today $' + parseFloat(b.today).toFixed(4) : ''
+    const ageStr   = age != null ? (age < 3 ? '· live' : '· ' + age + 's ago') : ''
+    row.textContent = [todayStr, ageStr].filter(Boolean).join(' ')
+    row.style.color = age != null && age < 15 ? 'var(--green)' : 'var(--muted)'
+
+    const label = g('kb-live-label')
+    if (label) label.textContent = age != null && age < 15 ? 'live' : (age != null ? age + 's ago' : '')
+  }
+  if (b.error) { row.textContent += ' ⚠ ' + b.error; row.style.color = 'var(--yellow)' }
+}
+
+async function refreshBalance() {
+  const row = g('kb-live-row')
+  row.textContent = 'Refreshing...'; row.style.color = 'var(--muted)'
+  try {
+    const r = await fetch('/api/balance/refresh', { method: 'POST' })
+    const j = await r.json()
+    if (j.liveBalance) updateLiveBalance(j.liveBalance)
+    else { row.textContent = 'Refresh failed'; row.style.color = 'var(--red)' }
+  } catch(e) { row.textContent = 'Error: ' + e.message; row.style.color = 'var(--red)' }
+}
+
+// ── Balance display loop (every 1s) ───────────────────────────────────────────
+setInterval(() => {
+  if (kbBalanceTs === 0) return
+  const rate = calcBalanceRate()
+
+  // Smooth interpolation: project forward from last known balance using observed rate
+  const elapsedHr = (Date.now() - kbBalanceTs) / 3_600_000
+  const projected  = kbBalance + (rate > 0 ? rate * elapsedHr : 0)
+
+  // Snap if gap > $0.005 (first load / stale display), otherwise smooth-tick
+  const gap = projected - kbDisplayed
+  if (Math.abs(gap) > 0.005) {
+    kbDisplayed = projected
+  } else if (Math.abs(gap) > 0.000001) {
+    kbDisplayed = kbDisplayed + gap * 0.15
+    if (Math.abs(projected - kbDisplayed) < 0.000002) kbDisplayed = projected
+  }
+
+  const el = g('hero-amount')
+  el.textContent = '$' + kbDisplayed.toFixed(4)
+  el.className   = 'hero-amount' + (rate > 0 ? ' ticking' : '')
+
+  if (rate > 0) {
+    g('live-rate').textContent  = '$' + rate.toFixed(2)
+    g('proj-daily').textContent = '$' + (rate * 24).toFixed(2)
+  }
+
+  // Age label
+  const label = g('kb-live-label')
+  if (label && kbBalanceTs > 0) {
+    const age = Math.round((Date.now() - kbBalanceTs) / 1000)
+    label.textContent = age < 3 ? 'live' : age + 's ago'
+  }
+}, 1000)
+
+// ── Footer ────────────────────────────────────────────────────────────────────
+function updateFooter() {
+  const running=Object.values(lanes).filter(l=>l.running)
+  if(!running.length){g('foot-note').textContent='Kickbacks Autonomous';return}
+  const earliest=Math.min(...running.map(l=>l.startedAt||Date.now()))
+  const names=[...new Set(running.map(l=>getMeta(l.mode).name))].join(', ')
+  g('foot-note').textContent='Up '+fmtSec(Math.floor((Date.now()-earliest)/1000))+' · '+names
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+function g(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function fmtMs(ms){return fmtSec(Math.max(0,Math.ceil(ms/1000)))}
+function fmtSec(s){if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m '+(s%60)+'s';return Math.floor(s/3600)+'h '+Math.floor((s%3600)/60)+'m'}
+async function post(url,body){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  if(!r.ok){const txt=await r.text().catch(()=>'');throw new Error('HTTP '+r.status+' '+txt)}
+  return r.json()
+}
+
+// ── Rate cap ──────────────────────────────────────────────────────────────────
+let currentRateCap = 0
+
+function updateRateCapUI(maxPerMin) {
+  currentRateCap = maxPerMin
+  const badge  = g('rate-cap-badge')
+  const status = g('rate-status')
+  const unlBtn = g('btn-unlimited')
+  if (maxPerMin > 0) {
+    badge.style.display = ''
+    badge.textContent   = maxPerMin + ' cr/min cap'
+    status.className    = 'rate-status active'
+    status.textContent  = 'Capped at ' + maxPerMin + ' credits/min · ~$' + (maxPerMin * 0.001 * 60).toFixed(2) + '/hr max'
+    unlBtn.style.display = ''
+  } else {
+    badge.style.display  = 'none'
+    status.className     = 'rate-status'
+    status.textContent   = 'Unlimited — no throttle'
+    unlBtn.style.display = 'none'
+  }
+}
+
+async function applyRateCap() {
+  const val = parseFloat(g('rate-input').value)
+  const n   = isNaN(val) || val <= 0 ? 0 : Math.round(val)
+  try {
+    const r = await post('/api/rate/set', { maxCreditsPerMin: n })
+    if (r.ok) {
+      updateRateCapUI(n)
+      addLog(n > 0 ? 'Rate cap set: ' + n + ' cr/min' : 'Rate cap removed — unlimited', true)
+      if (n === 0) g('rate-input').value = ''
+    }
+  } catch(e) { addLog('Rate cap failed: ' + e.message, false, false, true) }
+}
+
+async function clearRateCap() {
+  g('rate-input').value = ''
+  await applyRateCap()
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement === g('rate-input')) applyRateCap()
+})
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+updateLaunchBtn()
+poll()
+setInterval(poll,2000)
+setInterval(updateFooter,1000)
+</script>
+</body>
+</html>
